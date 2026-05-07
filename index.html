@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>四级冲刺学习系统</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #ffffff;
+  --bg2: #f8f9fa;
+  --bg3: #f1f3f5;
+  --bg4: #e9ecef;
+  --border: rgba(0,0,0,0.07);
+  --border2: rgba(0,0,0,0.12);
+  --text: #1a1d23;
+  --text2: #5c6070;
+  --text3: #9ba0ae;
+  --accent: #2563eb;
+  --accent2: #1d4ed8;
+  --green: #059669;
+  --amber: #d97706;
+  --red: #dc2626;
+  --purple: #7c3aed;
+  --teal: #0d9488;
+  --coral: #e11d48;
+  --r: 10px;
+  --r2: 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;font-size:14px;min-height:100vh;line-height:1.6}
+
+/* ── scrollbar ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px}
+
+/* ── layout ── */
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+.sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:24px 0;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.main{overflow:hidden}
+
+/* ── sidebar ── */
+.sidebar-logo{padding:0 20px 20px;border-bottom:1px solid var(--border);margin-bottom:8px}
+.logo-badge{display:inline-flex;align-items:center;gap:8px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,var(--accent),var(--purple));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;font-family:'JetBrains Mono',monospace;font-weight:500;color:#fff}
+.logo-text{font-size:13px;font-weight:700;color:var(--text);letter-spacing:.5px}
+.logo-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;transition:all .15s;border-radius:0;color:var(--text2);font-size:13px;position:relative;margin:0 8px;border-radius:8px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:rgba(37,99,235,.08);color:var(--accent)}
+.nav-item.active::before{content:'';position:absolute;left:-8px;top:50%;transform:translateY(-50%);width:3px;height:20px;background:var(--accent);border-radius:0 2px 2px 0}
+.nav-icon{width:18px;height:18px;opacity:.7;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.nav-section{font-size:10px;color:var(--text3);padding:12px 20px 4px;letter-spacing:1px;text-transform:uppercase}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border)}
+.score-mini{display:flex;gap:12px}
+.score-chip{flex:1;background:var(--bg3);border-radius:8px;padding:8px;text-align:center}
+.score-chip .n{font-size:18px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.score-chip .l{font-size:10px;color:var(--text3);margin-top:2px}
+.score-chip.red .n{color:var(--red)}
+.score-chip.green .n{color:var(--green)}
+
+/* ── page panels ── */
+.page{display:none;padding:32px 36px;animation:fadein .25s ease}
+.page.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page-title{font-size:22px;font-weight:700;font-family:'Noto Serif SC',serif;color:var(--text);margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--text3);margin-bottom:28px}
+
+/* ── cards ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:20px}
+.card-sm{background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:14px}
+
+/* ── stat row ── */
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:16px}
+.stat-label{font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.stat-val{font-size:24px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.stat-val.red{color:var(--red)}
+.stat-val.blue{color:var(--accent)}
+.stat-val.green{color:var(--green)}
+.stat-val.amber{color:var(--amber)}
+
+/* ── progress bar ── */
+.pbar-wrap{margin:6px 0}
+.pbar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:4px}
+.pbar{height:5px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.pbar-fill{height:100%;border-radius:3px;transition:width .6s ease}
+
+/* ── phase timeline ── */
+.timeline{display:flex;flex-direction:column;gap:1px;margin-bottom:24px}
+.tl-item{display:grid;grid-template-columns:120px 1fr;gap:0}
+.tl-left{padding:16px 20px 16px 0;text-align:right;border-right:1px solid var(--border2);position:relative}
+.tl-left::after{content:'';position:absolute;right:-5px;top:22px;width:9px;height:9px;border-radius:50%;background:var(--bg3);border:2px solid var(--border2)}
+.tl-item.p1 .tl-left::after{background:var(--accent);border-color:var(--accent)}
+.tl-item.p2 .tl-left::after{background:var(--green);border-color:var(--green)}
+.tl-item.p3 .tl-left::after{background:var(--amber);border-color:var(--amber)}
+.tl-right{padding:12px 0 12px 24px}
+.tl-date{font-size:11px;color:var(--text3);margin-bottom:2px}
+.tl-name{font-size:13px;font-weight:500;color:var(--text);margin-bottom:8px}
+.tl-tasks{list-style:none;display:flex;flex-direction:column;gap:3px}
+.tl-tasks li{font-size:12px;color:var(--text2);padding-left:12px;position:relative}
+.tl-tasks li::before{content:'·';position:absolute;left:2px;color:var(--text3)}
+.phase-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;margin-bottom:4px;font-weight:500}
+.pb-blue{background:rgba(37,99,235,.1);color:var(--accent)}
+.pb-green{background:rgba(5,150,105,.1);color:var(--green)}
+.pb-amber{background:rgba(217,119,6,.1);color:var(--amber)}
+
+/* ── daily schedule ── */
+.schedule-tabs{display:flex;gap:6px;margin-bottom:16px}
+.stab{font-size:12px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s}
+.stab.on{background:rgba(37,99,235,.1);color:var(--accent);border-color:rgba(37,99,235,.25)}
+.blocks{display:flex;flex-direction:column;gap:8px}
+.block{display:grid;grid-template-columns:64px 1fr;gap:12px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+.block-time{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;padding-top:2px}
+.block-name{font-size:13px;font-weight:500;margin-bottom:3px}
+.block-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.block.b-listen{border-left:3px solid var(--accent)}
+.block.b-vocab{border-left:3px solid var(--purple)}
+.block.b-read{border-left:3px solid var(--green)}
+.block.b-write{border-left:3px solid var(--amber)}
+.block.b-review{border-left:3px solid var(--text3)}
+
+/* ── vocab page ── */
+.scene-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.snav{font-size:12px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s}
+.snav.on{border-color:var(--accent);color:var(--accent);background:rgba(37,99,235,.07)}
+.scene-note{font-size:12px;color:var(--text2);background:var(--bg3);border-left:3px solid var(--accent);padding:10px 14px;border-radius:0 8px 8px 0;margin-bottom:14px;line-height:1.6}
+.vocab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.vcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:12px;cursor:pointer;transition:all .2s}
+.vcard:hover{border-color:var(--accent);background:var(--bg3)}
+.vcard.open{border-color:var(--accent);background:rgba(37,99,235,.05)}
+.vcard .en{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px}
+.vcard .zh{font-size:12px;color:var(--text2)}
+.vcard .tip{font-size:11px;color:var(--text3);margin-top:6px;line-height:1.5;display:none;border-top:1px solid var(--border);padding-top:6px}
+.vcard.open .tip{display:block}
+
+/* ── writing page ── */
+.essay-tabs{display:flex;gap:6px;margin-bottom:20px}
+.etab{font-size:12px;padding:5px 14px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s}
+.etab.on{background:rgba(5,150,105,.08);color:var(--green);border-color:rgba(62,207,142,.3)}
+.epanel{display:none}
+.epanel.on{display:flex;flex-direction:column;gap:10px}
+.essay-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
+.e-label{display:inline-block;font-size:10px;padding:3px 10px;border-radius:20px;font-weight:500;margin-bottom:10px}
+.el-blue{background:rgba(37,99,235,.1);color:var(--accent)}
+.el-green{background:rgba(5,150,105,.1);color:var(--green)}
+.el-amber{background:rgba(217,119,6,.1);color:var(--amber)}
+.essay-text{font-size:13px;color:var(--text);line-height:1.9}
+.essay-text .key{color:var(--accent);background:rgba(37,99,235,.07);padding:1px 4px;border-radius:4px;font-weight:500}
+.e-note{font-size:11px;color:var(--text3);margin-top:8px;padding:6px 10px;background:var(--bg4);border-radius:6px}
+
+/* ── phonics page ── */
+.phonics-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.pcard{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:16px}
+.pcard-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.pcard-body{font-size:12px;color:var(--text2);line-height:1.9}
+.pcard-body .ex{color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:12px}
+.pcard-body .arrow{color:var(--text3)}
+.pcard.highlight{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.04)}
+.pcard.highlight .pcard-title{color:var(--amber)}
+
+/* ── resources page ── */
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.res-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:18px}
+.res-type{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.res-name{font-size:15px;font-weight:500;color:var(--text);margin-bottom:4px}
+.res-desc{font-size:12px;color:var(--text2);line-height:1.6;margin-bottom:10px}
+.res-tag{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;background:var(--bg4);color:var(--text2);margin-right:4px;margin-bottom:2px}
+.free-badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;background:rgba(5,150,105,.08);color:var(--green)}
+
+/* ── checker ── */
+.checker-wrap{max-width:680px}
+textarea{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);color:var(--text);font-family:'Noto Sans SC',sans-serif;font-size:13px;padding:14px;line-height:1.8;resize:vertical;min-height:160px;outline:none;transition:border .15s}
+textarea:focus{border-color:var(--accent)}
+textarea::placeholder{color:var(--text3)}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:none;font-family:'Noto Sans SC',sans-serif}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{background:var(--bg4);color:var(--text)}
+.checker-meta{display:flex;gap:12px;margin-top:10px;align-items:center}
+.word-count{font-size:12px;color:var(--text3)}
+.word-count .n{color:var(--text2);font-family:'JetBrains Mono',monospace}
+.feedback-area{margin-top:16px;background:var(--bg3);border:1px solid var(--border);border-radius:var(--r2);padding:18px;display:none}
+.fb-score{font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--green);margin-bottom:12px}
+.fb-item{margin-bottom:10px}
+.fb-item-title{font-size:12px;font-weight:500;color:var(--text2);margin-bottom:3px}
+.fb-item-body{font-size:12px;color:var(--text);line-height:1.7}
+
+/* ── section title ── */
+.sec-title{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.sec-title::before{content:'';width:3px;height:14px;background:var(--accent);border-radius:2px}
+
+/* ── grid 2col ── */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* ── tip boxes ── */
+.tip-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.tip-box{background:var(--bg3);border-radius:var(--r);padding:12px}
+.tip-box-title{font-size:12px;font-weight:500;margin-bottom:5px}
+.tip-box-body{font-size:12px;color:var(--text2);line-height:1.6}
+.tip-box.blue .tip-box-title{color:var(--accent)}
+.tip-box.green .tip-box-title{color:var(--green)}
+.tip-box.amber .tip-box-title{color:var(--amber)}
+.tip-box.coral .tip-box-title{color:var(--coral)}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── sidebar ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-badge">
+      <div class="logo-icon">46</div>
+      <div>
+        <div class="logo-text">四级冲刺系统</div>
+        <div class="logo-sub">6月13日 · 最后一次机会</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav-section">学习中心</div>
+  <div class="nav-item active" onclick="goto('plan',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    复习计划
+  </div>
+  <div class="nav-item" onclick="goto('daily',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    每日安排
+  </div>
+  <div class="nav-item" onclick="goto('vocab',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    场景词汇
+  </div>
+  <div class="nav-item" onclick="goto('phonics',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    语音规则
+  </div>
+  <div class="nav-item" onclick="goto('writing',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+    作文模板
+  </div>
+  <div class="nav-item" onclick="goto('checker',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    作文批改
+  </div>
+  <div class="nav-section">参考资料</div>
+  <div class="nav-item" onclick="goto('resources',this)">
+    <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 0 2 2z"/></svg>
+    推荐资源
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="score-mini">
+      <div class="score-chip red"><div class="n">380</div><div class="l">当前分</div></div>
+      <div class="score-chip green"><div class="n">425</div><div class="l">目标分</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- ── main ── -->
+<main class="main">
+
+<!-- 复习计划 -->
+<div class="page active" id="page-plan">
+  <div class="page-title">复习计划总览</div>
+  <div class="page-sub">距考试 37 天 · 每天 1 小时 · 需提升 45 分</div>
+
+  <div class="stat-row">
+    <div class="stat"><div class="stat-label">当前最高分</div><div class="stat-val red">380</div></div>
+    <div class="stat"><div class="stat-label">目标分数线</div><div class="stat-val blue">425</div></div>
+    <div class="stat"><div class="stat-label">需要提升</div><div class="stat-val amber">+45</div></div>
+    <div class="stat"><div class="stat-label">距考试天数</div><div class="stat-val green">37</div></div>
+  </div>
+
+  <div class="sec-title">分值分配与目标</div>
+  <div class="card" style="margin-bottom:24px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div>
+        <div class="pbar-wrap">
+          <div class="pbar-label"><span>听力 35%</span><span style="color:var(--accent)">目标 ≥130 分</span></div>
+          <div class="pbar"><div class="pbar-fill" style="width:52%;background:var(--accent)"></div></div>
+        </div>
+        <div class="pbar-wrap" style="margin-top:12px">
+          <div class="pbar-label"><span>阅读 35%</span><span style="color:var(--green)">目标 ≥145 分</span></div>
+          <div class="pbar"><div class="pbar-fill" style="width:68%;background:var(--green)"></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="pbar-wrap">
+          <div class="pbar-label"><span>写作 15%</span><span style="color:var(--amber)">目标 ≥90 分</span></div>
+          <div class="pbar"><div class="pbar-fill" style="width:58%;background:var(--amber)"></div></div>
+        </div>
+        <div class="pbar-wrap" style="margin-top:12px">
+          <div class="pbar-label"><span>翻译 15%</span><span style="color:var(--purple)">目标 ≥60 分</span></div>
+          <div class="pbar"><div class="pbar-fill" style="width:48%;background:var(--purple)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">三阶段作战时间线</div>
+  <div class="timeline">
+    <div class="tl-item p1">
+      <div class="tl-left">
+        <div style="font-size:11px;color:var(--text3)">5/7—5/21</div>
+      </div>
+      <div class="tl-right">
+        <span class="phase-badge pb-blue">第一阶段</span>
+        <div class="tl-name">夯实基础 · 15天</div>
+        <ul class="tl-tasks">
+          <li>每天精听 1 篇短对话 + 长对话，跟读模仿语调</li>
+          <li>背词汇每天 30 个（四级听力高频词优先）</li>
+          <li>每天 1 篇精读，训练长难句分析</li>
+          <li>不做模拟题，只做专项练习</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tl-item p2">
+      <div class="tl-left">
+        <div style="font-size:11px;color:var(--text3)">5/22—6/4</div>
+      </div>
+      <div class="tl-right">
+        <span class="phase-badge pb-green">第二阶段</span>
+        <div class="tl-name">强化训练 · 14天</div>
+        <ul class="tl-tasks">
+          <li>每天 1 套听力专项（含讲座长文）</li>
+          <li>开始计时阅读，控制答题速度</li>
+          <li>写作每 3 天 1 篇，精写不多写</li>
+          <li>每周做 1 套完整模拟题</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tl-item p3">
+      <div class="tl-left">
+        <div style="font-size:11px;color:var(--text3)">6/5—6/12</div>
+      </div>
+      <div class="tl-right">
+        <span class="phase-badge pb-amber">第三阶段</span>
+        <div class="tl-name">冲刺模拟 · 8天</div>
+        <ul class="tl-tasks">
+          <li>每天 1 套完整真题严格计时</li>
+          <li>对照答案精细复盘失分点，分类记录</li>
+          <li>考前 3 天只做听力 + 作文</li>
+          <li>考前 1 天休息，调整状态</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-title">听力突破核心策略</div>
+  <div class="tip-grid">
+    <div class="tip-box blue"><div class="tip-box-title">为什么听不懂？</div><div class="tip-box-body">连读、弱读、缩读是主因。want to→wanna，going to→gonna。先解决耳朵问题，再刷题。</div></div>
+    <div class="tip-box green"><div class="tip-box-title">精听跟读法</div><div class="tip-box-body">先盲听→对文本跟读→合上文本跟读，每段重复 3 遍。2 周后语速感知明显改善。</div></div>
+    <div class="tip-box amber"><div class="tip-box-title">场景词优先</div><div class="tip-box-body">重点记 6 类场景词：校园、图书馆、租房、医院、银行、旅行，覆盖约 80% 题目。</div></div>
+    <div class="tip-box coral"><div class="tip-box-title">答题关键技巧</div><div class="tip-box-body">听音前先扫选项；but/however/actually 后面往往是答案；否定句特别注意。</div></div>
+  </div>
+</div>
+
+<!-- 每日安排 -->
+<div class="page" id="page-daily">
+  <div class="page-title">每日 1 小时安排</div>
+  <div class="page-sub">三个阶段任务不同，点击切换查看</div>
+
+  <div class="schedule-tabs">
+    <div class="stab on" onclick="switchSchedule('s1',this)">第一阶段（5/7–5/21）</div>
+    <div class="stab" onclick="switchSchedule('s2',this)">第二阶段（5/22–6/4）</div>
+    <div class="stab" onclick="switchSchedule('s3',this)">第三阶段（6/5–6/12）</div>
+  </div>
+
+  <div class="blocks" id="s1">
+    <div class="block b-listen"><div class="block-time">0–20 min</div><div><div class="block-name" style="color:var(--accent)">听力精听</div><div class="block-desc">选 1 篇四级真题短对话或长对话，先听两遍猜意思，再对照原文逐句跟读，标出听不懂的词和句。重点模仿语调。</div></div></div>
+    <div class="block b-vocab"><div class="block-time">20–35 min</div><div><div class="block-name" style="color:var(--purple)">词汇记忆</div><div class="block-desc">用「扇贝单词」或「不背单词」App，每天新词 30 个。重点记四级高频词中出现在听力场景的词（学校、医院、住宿）。</div></div></div>
+    <div class="block b-read"><div class="block-time">35–55 min</div><div><div class="block-name" style="color:var(--green)">阅读精读</div><div class="block-desc">1 篇四级阅读 C（仔细阅读），不计时，重点分析长难句结构，标出生词，理解文章逻辑和段落关系。</div></div></div>
+    <div class="block b-review"><div class="block-time">55–60 min</div><div><div class="block-name" style="color:var(--text2)">当日复盘</div><div class="block-desc">回忆今天 3 个生词，把听力中绕口的句子再大声读 1 遍。5 分钟，不用多。</div></div></div>
+  </div>
+
+  <div class="blocks hidden" id="s2">
+    <div class="block b-listen"><div class="block-time">0–20 min</div><div><div class="block-name" style="color:var(--accent)">听力专项</div><div class="block-desc">做 1 套听力题（短对话 8 题 + 长对话或讲座），先做题再精听，记录错题类型：数字 / 地点 / 原因 / 建议。</div></div></div>
+    <div class="block b-read"><div class="block-time">20–35 min</div><div><div class="block-name" style="color:var(--green)">限时阅读</div><div class="block-desc">1 篇阅读计时 12 分钟完成，训练速度。重点用「首末段 + 每段首句」策略快速定位答案，而非逐字阅读。</div></div></div>
+    <div class="block b-write"><div class="block-time">35–50 min</div><div><div class="block-name" style="color:var(--amber)">写作 / 翻译交替</div><div class="block-desc">单数天：写 1 篇 120 词作文（三段式）。双数天：做汉译英翻译专项，重点练习长句的拆分和重组。</div></div></div>
+    <div class="block b-vocab"><div class="block-time">50–60 min</div><div><div class="block-name" style="color:var(--purple)">词汇复习</div><div class="block-desc">App 间隔重复复习前 15 天旧词，重点过滤「熟悉但写不出」的词，把它们单独记一遍。</div></div></div>
+  </div>
+
+  <div class="blocks hidden" id="s3">
+    <div class="block b-listen"><div class="block-time">0–30 min</div><div><div class="block-name" style="color:var(--accent)">整套真题（前半）</div><div class="block-desc">严格计时做听力全部 + 阅读一篇，模拟考场节奏，不回头，不查字典，保持心态稳定。</div></div></div>
+    <div class="block b-review"><div class="block-time">30–55 min</div><div><div class="block-name" style="color:var(--text2)">对答案精细复盘</div><div class="block-desc">每道错题追因：词汇不认识 / 速度跟不上 / 逻辑判断错 / 笔误？分三类记录，查漏补缺有的放矢。</div></div></div>
+    <div class="block b-write"><div class="block-time">55–60 min</div><div><div class="block-name" style="color:var(--amber)">作文模板温习</div><div class="block-desc">默写 3 套万能开头 + 结尾句，保证作文开头 30 秒不卡壳，稳住基础分。</div></div></div>
+  </div>
+</div>
+
+<!-- 场景词汇 -->
+<div class="page" id="page-vocab">
+  <div class="page-title">听力场景词汇</div>
+  <div class="page-sub">6 大场景 · 共 72 个核心词 · 点击词卡查看例句</div>
+
+  <div class="scene-nav">
+    <div class="snav on" onclick="switchScene(0,this)">校园选课</div>
+    <div class="snav" onclick="switchScene(1,this)">图书馆</div>
+    <div class="snav" onclick="switchScene(2,this)">租房住宿</div>
+    <div class="snav" onclick="switchScene(3,this)">医院就诊</div>
+    <div class="snav" onclick="switchScene(4,this)">银行办事</div>
+    <div class="snav" onclick="switchScene(5,this)">旅行交通</div>
+  </div>
+  <div class="scene-note" id="scene-note"></div>
+  <div class="vocab-grid" id="vocab-grid"></div>
+</div>
+
+<!-- 语音规则 -->
+<div class="page" id="page-phonics">
+  <div class="page-title">听力语音规则</div>
+  <div class="page-sub">听不懂的根本原因 · 解决耳朵问题比刷题更重要</div>
+
+  <div class="phonics-grid">
+    <div class="pcard">
+      <div class="pcard-title">连读（Linking）</div>
+      <div class="pcard-body">
+        辅音结尾 + 元音开头，连在一起发音<br>
+        <span class="ex">not at all</span> <span class="arrow">→</span> no-ta-tall<br>
+        <span class="ex">pick it up</span> <span class="arrow">→</span> pi-ki-tup<br>
+        <span class="ex">an apple</span> <span class="arrow">→</span> a-napple
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-title">弱读（Reduction）</div>
+      <div class="pcard-body">
+        功能词在句中发弱化元音<br>
+        <span class="ex">can</span> <span class="arrow">→</span> /kən/（非重读）<br>
+        <span class="ex">and</span> <span class="arrow">→</span> /ən/<br>
+        <span class="ex">for / of</span> <span class="arrow">→</span> /fər/ /əv/
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-title">缩读（Contraction）</div>
+      <div class="pcard-body">
+        口语中词语合并省略<br>
+        <span class="ex">want to</span> <span class="arrow">→</span> wanna<br>
+        <span class="ex">going to</span> <span class="arrow">→</span> gonna<br>
+        <span class="ex">have to</span> <span class="arrow">→</span> hafta
+      </div>
+    </div>
+    <div class="pcard">
+      <div class="pcard-title">失去爆破（Plosive）</div>
+      <div class="pcard-body">
+        爆破音在辅音前不完全发出<br>
+        <span class="ex">good time</span> <span class="arrow">→</span> goo(d) time<br>
+        <span class="ex">big car</span> <span class="arrow">→</span> bi(g) car<br>
+        <span class="ex">that boy</span> <span class="arrow">→</span> tha(t) boy
+      </div>
+    </div>
+    <div class="pcard highlight">
+      <div class="pcard-title">⚠ can / can't 辨别</div>
+      <div class="pcard-body">
+        <span class="ex">can</span>：句中弱读 /kən/，元音模糊，t 几乎不发<br>
+        <span class="ex">can't</span>：重读，元音清晰 /kænt/<br>
+        <strong style="color:var(--amber)">关键：</strong>听元音清晰度，而非 t 是否发出
+      </div>
+    </div>
+    <div class="pcard highlight">
+      <div class="pcard-title">⚠ 数字陷阱</div>
+      <div class="pcard-body">
+        <span class="ex">13</span>：重音在 <strong style="color:var(--amber)">TEEN</span>（后）<br>
+        <span class="ex">30</span>：重音在 <strong style="color:var(--amber)">THIR</span>（前）<br>
+        14/40, 15/50, 16/60 同理<br>
+        <strong style="color:var(--amber)">四级听力最常考陷阱！</strong>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:24px">
+  <div class="sec-title">每日精听训练方法</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+      <div style="text-align:center;padding:16px 8px">
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent)">①</div>
+        <div style="font-size:12px;font-weight:500;margin:6px 0 4px">盲听</div>
+        <div style="font-size:11px;color:var(--text2)">听 2 遍，不看文本，尽力理解大意</div>
+      </div>
+      <div style="text-align:center;padding:16px 8px;border-left:1px solid var(--border)">
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--purple)">②</div>
+        <div style="font-size:12px;font-weight:500;margin:6px 0 4px">对照跟读</div>
+        <div style="font-size:11px;color:var(--text2)">看文本，听一句跟一句，标出听不懂的地方</div>
+      </div>
+      <div style="text-align:center;padding:16px 8px;border-left:1px solid var(--border)">
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--green)">③</div>
+        <div style="font-size:12px;font-weight:500;margin:6px 0 4px">合本跟读</div>
+        <div style="font-size:11px;color:var(--text2)">收起文本，跟着音频大声跟读全段</div>
+      </div>
+      <div style="text-align:center;padding:16px 8px;border-left:1px solid var(--border)">
+        <div style="font-size:28px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--amber)">④</div>
+        <div style="font-size:12px;font-weight:500;margin:6px 0 4px">分析难点</div>
+        <div style="font-size:11px;color:var(--text2)">记录哪几个词/句觉得难，查清楚读音规则</div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- 作文模板 -->
+<div class="page" id="page-writing">
+  <div class="page-title">作文万能模板</div>
+  <div class="page-sub">三种题型 · 蓝色高亮处直接替换 · 背熟开头结尾即可保底</div>
+
+  <div class="essay-tabs">
+    <div class="etab on" onclick="switchEssay('e1',this)">社会现象类</div>
+    <div class="etab" onclick="switchEssay('e2',this)">利弊分析类</div>
+    <div class="etab" onclick="switchEssay('e3',this)">观点建议类</div>
+  </div>
+
+  <div class="epanel on" id="e1">
+    <div class="essay-block">
+      <span class="e-label el-blue">第一段 · 引出现象</span>
+      <div class="essay-text">Recently, <span class="key">[现象描述]</span> has become increasingly common in our society. It is reported that <span class="key">[数据或例子]</span>, which has aroused wide concern among the public.</div>
+      <div class="e-note">替换：has become a hot topic / has attracted growing attention from all walks of life</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-green">第二段 · 分析原因</span>
+      <div class="essay-text">Several factors can account for this phenomenon. <span class="key">To begin with</span>, <span class="key">[原因一]</span>. <span class="key">Furthermore</span>, <span class="key">[原因二]</span>. <span class="key">Last but not least</span>, <span class="key">[原因三]</span>.</div>
+      <div class="e-note">固定搭配：account for / be responsible for / contribute to（三个都要会用）</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-amber">第三段 · 个人看法</span>
+      <div class="essay-text"><span class="key">From my perspective</span>, <span class="key">[观点]</span>. It is high time that we <span class="key">[建议/行动]</span>. Only in this way can we <span class="key">[正面结果]</span>.</div>
+      <div class="e-note">替换开头：As far as I am concerned / In my opinion / Personally speaking（三选一，不要混用）</div>
+    </div>
+  </div>
+
+  <div class="epanel" id="e2">
+    <div class="essay-block">
+      <span class="e-label el-blue">第一段 · 点出话题</span>
+      <div class="essay-text">With the rapid development of <span class="key">[领域]</span>, <span class="key">[话题]</span> has become a subject of heated debate. People hold different views on whether it does more good than harm.</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-green">第二段 · 利弊分析</span>
+      <div class="essay-text"><span class="key">On the one hand</span>, <span class="key">[好处一]</span>. Besides, <span class="key">[好处二]</span>. <span class="key">On the other hand</span>, it cannot be denied that <span class="key">[弊端一]</span>. In addition, <span class="key">[弊端二]</span>.</div>
+      <div class="e-note">「it cannot be denied that」是万能转折，比 however 更书面，记住它</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-amber">第三段 · 立场结论</span>
+      <div class="essay-text"><span class="key">Taking everything into consideration</span>, I believe the advantages outweigh the disadvantages. We should make the most of <span class="key">[积极方面]</span> while avoiding <span class="key">[消极方面]</span>.</div>
+      <div class="e-note">如果弊大于利就改成：the disadvantages outweigh the advantages</div>
+    </div>
+  </div>
+
+  <div class="epanel" id="e3">
+    <div class="essay-block">
+      <span class="e-label el-blue">第一段 · 引出问题</span>
+      <div class="essay-text">It is universally acknowledged that <span class="key">[背景事实]</span>. However, <span class="key">[问题/矛盾]</span> remains a challenge that deserves our serious attention.</div>
+      <div class="e-note">「It is universally acknowledged that」= 众所周知，比「As we all know」更书面更高分</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-green">第二段 · 提出建议</span>
+      <div class="essay-text"><span class="key">To address this issue</span>, several measures should be taken. <span class="key">First and foremost</span>, <span class="key">[建议一]</span>. <span class="key">What is more</span>, <span class="key">[建议二]</span>. <span class="key">Last but not least</span>, <span class="key">[建议三]</span>.</div>
+    </div>
+    <div class="essay-block">
+      <span class="e-label el-amber">第三段 · 呼吁总结</span>
+      <div class="essay-text"><span class="key">In conclusion</span>, solving <span class="key">[问题]</span> requires joint efforts from individuals, society, and the government. I am confident that with these measures in place, <span class="key">[美好愿景]</span>.</div>
+      <div class="e-note">万能结尾备用句：Only through collective effort can we build a better future for all.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:20px">
+  <div class="sec-title">写作评分标准（满分 106.5 分）</div>
+  <div class="grid2">
+    <div class="card-sm">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px">及格线策略（目标 90 分）</div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+        <li style="font-size:12px;color:var(--text)">✓ 话题切题，不跑偏</li>
+        <li style="font-size:12px;color:var(--text)">✓ 三段结构清晰，首尾段完整</li>
+        <li style="font-size:12px;color:var(--text)">✓ 字数达到 120 词以上</li>
+        <li style="font-size:12px;color:var(--text)">✓ 无大量重复用词</li>
+        <li style="font-size:12px;color:var(--text)">✓ 无明显语法硬伤</li>
+      </ul>
+    </div>
+    <div class="card-sm">
+      <div style="font-size:12px;color:var(--text2);margin-bottom:8px">高频扣分原因</div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:5px">
+        <li style="font-size:12px;color:var(--red)">✗ 跑题（最严重，直接低分）</li>
+        <li style="font-size:12px;color:var(--red)">✗ 字数不足 100 词</li>
+        <li style="font-size:12px;color:var(--amber)">△ 大量重复使用同一词汇</li>
+        <li style="font-size:12px;color:var(--amber)">△ 中式英语逻辑</li>
+        <li style="font-size:12px;color:var(--text2)">— 拼写错误（扣小分）</li>
+      </ul>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- 作文批改 -->
+<div class="page" id="page-checker">
+  <div class="page-title">AI 作文批改</div>
+  <div class="page-sub">粘贴你的英文作文，获得分数评估和修改建议</div>
+
+  <div class="checker-wrap">
+    <textarea id="essay-input" placeholder="在此粘贴你的英文作文（建议 120 词左右）…"></textarea>
+    <div class="checker-meta">
+      <div class="word-count">字数：<span class="n" id="wc">0</span> 词</div>
+      <button class="btn btn-primary" onclick="checkEssay()" id="check-btn">批改作文 ↗</button>
+      <button class="btn btn-ghost" onclick="clearEssay()">清空</button>
+    </div>
+    <div class="feedback-area" id="feedback-area">
+      <div id="fb-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 推荐资源 -->
+<div class="page" id="page-resources">
+  <div class="page-title">推荐学习资源</div>
+  <div class="page-sub">免费为主 · 按阶段使用</div>
+
+  <div class="res-grid">
+    <div class="res-card">
+      <div class="res-type">听力练习</div>
+      <div class="res-name">酷英网</div>
+      <div class="res-desc">提供历年四六级真题听力音频，可逐句精听，是精听跟读训练的最佳材料来源。</div>
+      <span class="res-tag">真题音频</span><span class="res-tag">逐句播放</span><span class="free-badge">免费</span>
+    </div>
+    <div class="res-card">
+      <div class="res-type">词汇记忆</div>
+      <div class="res-name">扇贝单词 / 不背单词</div>
+      <div class="res-desc">两款均支持四级词库，间隔重复算法自动安排复习节奏，每天 15 分钟效率高。</div>
+      <span class="res-tag">间隔重复</span><span class="res-tag">四级词库</span><span class="free-badge">免费</span>
+    </div>
+    <div class="res-card">
+      <div class="res-type">真题资料</div>
+      <div class="res-name">历年真题（2019–2024）</div>
+      <div class="res-desc">建议优先使用 2021–2024 年真题，考查方向更贴近现在。可在中国大学 MOOC 或知乎文库下载。</div>
+      <span class="res-tag">听力+阅读</span><span class="res-tag">写作+翻译</span><span class="free-badge">免费</span>
+    </div>
+    <div class="res-card">
+      <div class="res-type">作文练习</div>
+      <div class="res-name">批改网</div>
+      <div class="res-desc">国内最常用的英文作文自动批改平台，可以提交作文获得语法错误提示和词汇建议。</div>
+      <span class="res-tag">语法检查</span><span class="res-tag">即时反馈</span><span class="free-badge">部分免费</span>
+    </div>
+    <div class="res-card">
+      <div class="res-type">视频讲解</div>
+      <div class="res-name">哔哩哔哩 · 四级专区</div>
+      <div class="res-desc">搜索「四级听力技巧」「四级写作模板」，有大量免费精讲视频，适合第二阶段补充弱项。</div>
+      <span class="res-tag">视频讲解</span><span class="res-tag">题型分析</span><span class="free-badge">免费</span>
+    </div>
+    <div class="res-card">
+      <div class="res-type">考试信息</div>
+      <div class="res-name">中国教育考试网</div>
+      <div class="res-desc">官方网站，可查准考证打印时间、考场安排、成绩查询等重要通知，考前必看。</div>
+      <span class="res-tag">官方信息</span><span class="res-tag">成绩查询</span>
+    </div>
+  </div>
+
+  <div style="margin-top:24px">
+  <div class="sec-title">备考时间线提示</div>
+  <div class="card">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)">
+      <div style="background:var(--bg2);padding:14px 16px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">现在起</div>
+        <div style="font-size:13px;font-weight:500;margin-bottom:6px">开始精听词汇</div>
+        <div style="font-size:12px;color:var(--text2)">每天 1 小时执行计划，不要跳过词汇和精听环节</div>
+      </div>
+      <div style="background:var(--bg2);padding:14px 16px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">6月初</div>
+        <div style="font-size:13px;font-weight:500;margin-bottom:6px">打印准考证</div>
+        <div style="font-size:12px;color:var(--text2)">关注中国教育考试网，确认准考证打印时间和考场地址</div>
+      </div>
+      <div style="background:var(--bg2);padding:14px 16px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:4px">6月12日</div>
+        <div style="font-size:13px;font-weight:500;margin-bottom:6px">休息调整</div>
+        <div style="font-size:12px;color:var(--text2)">不要做新题，只看作文模板，早睡早起调好状态</div>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+const scenes=[
+  {name:"校园选课",note:"校园场景覆盖约 20% 听力题，关键词集中在注册、选课、教授、作业。",words:[
+    {en:"register",zh:"注册 / 选课",tip:"register for a course 选一门课"},
+    {en:"prerequisite",zh:"先修课程",tip:"You need the prerequisite before taking this."},
+    {en:"credit",zh:"学分",tip:"3 credits = 3 学分"},
+    {en:"drop",zh:"退课",tip:"drop a course 退课"},
+    {en:"GPA",zh:"绩点",tip:"maintain a high GPA 保持高绩点"},
+    {en:"semester",zh:"学期",tip:"this semester / next semester"},
+    {en:"syllabus",zh:"课程大纲",tip:"Read the syllabus carefully."},
+    {en:"deadline",zh:"截止日期",tip:"The deadline is Friday."},
+    {en:"assignment",zh:"作业",tip:"hand in the assignment 交作业"},
+    {en:"professor",zh:"教授",tip:"office hours 教授答疑时间"},
+    {en:"tuition",zh:"学费",tip:"tuition fee 学费"},
+    {en:"scholarship",zh:"奖学金",tip:"apply for a scholarship 申请奖学金"},
+  ]},
+  {name:"图书馆",note:"图书馆场景高频考借还书、罚款、预约，注意听清数字类细节。",words:[
+    {en:"due date",zh:"还书日期",tip:"When is the book due? 什么时候还书？"},
+    {en:"overdue",zh:"逾期",tip:"The book is overdue. 书过期了"},
+    {en:"fine",zh:"罚款",tip:"pay a fine for overdue books"},
+    {en:"renew",zh:"续借",tip:"renew a book online 网上续借"},
+    {en:"reserve",zh:"预约",tip:"reserve a study room 预约自习室"},
+    {en:"reference",zh:"参考资料",tip:"reference section 参考书区"},
+    {en:"periodical",zh:"期刊",tip:"periodicals reading room 期刊阅览室"},
+    {en:"circulation",zh:"借阅",tip:"circulation desk 借还书台"},
+    {en:"stack",zh:"书库",tip:"go to the stacks 去书库"},
+    {en:"catalog",zh:"目录",tip:"search the catalog 检索目录"},
+    {en:"available",zh:"可借",tip:"Is this book available? 可以借吗？"},
+    {en:"checkout",zh:"借出",tip:"check out a book 借一本书"},
+  ]},
+  {name:"租房住宿",note:"租房场景常考价格、设施、押金，注意听清楼层和价格数字。",words:[
+    {en:"deposit",zh:"押金",tip:"pay a deposit 交押金，one month's deposit"},
+    {en:"utility",zh:"水电费",tip:"utilities included 含水电费"},
+    {en:"furnished",zh:"带家具的",tip:"fully furnished apartment 全装修公寓"},
+    {en:"lease",zh:"租约",tip:"sign a lease 签租约，12-month lease"},
+    {en:"landlord",zh:"房东",tip:"contact the landlord 联系房东"},
+    {en:"tenant",zh:"租客",tip:"tenant's rights 租客权利"},
+    {en:"vacancy",zh:"空房",tip:"Is there a vacancy? 有空房吗？"},
+    {en:"maintenance",zh:"维修",tip:"maintenance fee 维修费"},
+    {en:"roommate",zh:"室友",tip:"looking for a roommate 找室友"},
+    {en:"commute",zh:"通勤",tip:"commute to campus 通勤到校园"},
+    {en:"proximity",zh:"距离近",tip:"close proximity to campus 离校园近"},
+    {en:"pet",zh:"宠物",tip:"no pets allowed 不允许养宠物"},
+  ]},
+  {name:"医院就诊",note:"医院场景常考预约、症状描述、费用，注意听清症状和建议。",words:[
+    {en:"appointment",zh:"预约",tip:"make an appointment / cancel an appointment"},
+    {en:"prescription",zh:"处方",tip:"fill a prescription 取药"},
+    {en:"symptom",zh:"症状",tip:"describe your symptoms 描述症状"},
+    {en:"diagnosis",zh:"诊断",tip:"get a diagnosis 得到诊断结果"},
+    {en:"insurance",zh:"保险",tip:"health insurance / covered by insurance 保险覆盖"},
+    {en:"allergic",zh:"过敏的",tip:"allergic to penicillin 对青霉素过敏"},
+    {en:"dizzy",zh:"头晕",tip:"feel dizzy 感到头晕"},
+    {en:"nausea",zh:"恶心",tip:"have nausea / feel nauseous"},
+    {en:"sprain",zh:"扭伤",tip:"sprain one's ankle 扭伤脚踝"},
+    {en:"bandage",zh:"绷带",tip:"put on a bandage 包扎"},
+    {en:"ward",zh:"病房",tip:"be admitted to the ward 住院"},
+    {en:"surgeon",zh:"外科医生",tip:"see a surgeon 看外科"},
+  ]},
+  {name:"银行办事",note:"银行场景常考账户、汇款、利率，注意听清金额和账户类型。",words:[
+    {en:"account",zh:"账户",tip:"checking account 支票账户 / savings account 储蓄账户"},
+    {en:"balance",zh:"余额",tip:"check the balance 查余额"},
+    {en:"withdraw",zh:"取款",tip:"withdraw cash 取现金"},
+    {en:"transfer",zh:"转账",tip:"transfer money to 转账到"},
+    {en:"interest rate",zh:"利率",tip:"annual interest rate 年利率"},
+    {en:"mortgage",zh:"房贷",tip:"apply for a mortgage 申请房贷"},
+    {en:"loan",zh:"贷款",tip:"student loan 学生贷款"},
+    {en:"statement",zh:"对账单",tip:"monthly statement 月度对账单"},
+    {en:"exchange rate",zh:"汇率",tip:"exchange rate today 今日汇率"},
+    {en:"fee",zh:"手续费",tip:"transaction fee 交易手续费"},
+    {en:"PIN",zh:"密码",tip:"enter your PIN 输入密码"},
+    {en:"ATM",zh:"自动取款机",tip:"find an ATM 找ATM机"},
+  ]},
+  {name:"旅行交通",note:"旅行场景常考订票、行李、签证，注意听清航班号和时间。",words:[
+    {en:"itinerary",zh:"行程单",tip:"travel itinerary 旅行行程"},
+    {en:"reservation",zh:"预订",tip:"make a reservation / hotel reservation 酒店预订"},
+    {en:"boarding pass",zh:"登机牌",tip:"print boarding pass 打印登机牌"},
+    {en:"layover",zh:"中转停留",tip:"3-hour layover in Tokyo 东京中转3小时"},
+    {en:"customs",zh:"海关",tip:"go through customs 过海关"},
+    {en:"luggage",zh:"行李",tip:"check in luggage 托运 / carry-on 随身行李"},
+    {en:"delay",zh:"延误",tip:"flight delay 航班延误"},
+    {en:"platform",zh:"站台",tip:"which platform? 几号站台？"},
+    {en:"fare",zh:"票价",tip:"one-way fare 单程票价"},
+    {en:"transfer",zh:"换乘",tip:"transfer at the next stop 下站换乘"},
+    {en:"visa",zh:"签证",tip:"apply for a visa 申请签证"},
+    {en:"round trip",zh:"往返",tip:"round trip ticket 往返票"},
+  ]},
+];
+
+let curScene=0;
+function renderVocab(idx){
+  const s=scenes[idx];
+  document.getElementById('scene-note').textContent=s.note;
+  const g=document.getElementById('vocab-grid');
+  g.innerHTML=s.words.map(w=>`
+    <div class="vcard" onclick="this.classList.toggle('open')">
+      <div class="en">${w.en}</div>
+      <div class="zh">${w.zh}</div>
+      <div class="tip">${w.tip}</div>
+    </div>`).join('');
+}
+function switchScene(idx,el){
+  curScene=idx;
+  document.querySelectorAll('.snav').forEach(n=>n.classList.remove('on'));
+  el.classList.add('on');
+  renderVocab(idx);
+}
+renderVocab(0);
+
+function goto(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  el.classList.add('active');
+}
+
+function switchSchedule(id,el){
+  ['s1','s2','s3'].forEach(x=>{
+    const el=document.getElementById(x);
+    el.classList.remove('blocks');
+    el.classList.add('hidden');
+  });
+  document.querySelectorAll('.schedule-tabs .stab').forEach(t=>t.classList.remove('on'));
+  const target=document.getElementById(id);
+  target.classList.remove('hidden');
+  target.classList.add('blocks');
+  el.classList.add('on');
+}
+
+function switchEssay(id,el){
+  document.querySelectorAll('.epanel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.etab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  el.classList.add('on');
+}
+
+const ta=document.getElementById('essay-input');
+ta.addEventListener('input',()=>{
+  const words=ta.value.trim().split(/\s+/).filter(Boolean);
+  document.getElementById('wc').textContent=ta.value.trim()?words.length:0;
+});
+
+function clearEssay(){
+  ta.value='';
+  document.getElementById('wc').textContent=0;
+  document.getElementById('feedback-area').style.display='none';
+}
+
+async function checkEssay(){
+  const text=ta.value.trim();
+  if(!text){alert('请先粘贴你的作文');return;}
+  const btn=document.getElementById('check-btn');
+  btn.textContent='批改中…';
+  btn.disabled=true;
+  const fa=document.getElementById('feedback-area');
+  fa.style.display='block';
+  document.getElementById('fb-content').innerHTML='<div style="color:var(--text2);font-size:13px">正在分析，请稍候…</div>';
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`你是英语四级作文批改专家。用中文批改英文作文，严格按JSON格式返回，不要有任何其他文字：
+{"score":数字(满分106),"level":"优秀/良好/及格/不及格","summary":"2句话总评","strengths":["优点1","优点2"],"weaknesses":["不足1","不足2"],"suggestions":["建议1","建议2","建议3"],"improved":"改写后的第一段开头（示范）"}`,
+        messages:[{role:'user',content:`请批改这篇四级作文：\n\n${text}`}]
+      })
+    });
+    const data=await res.json();
+    const raw=data.content.find(c=>c.type==='text')?.text||'{}';
+    const clean=raw.replace(/```json|```/g,'').trim();
+    const fb=JSON.parse(clean);
+    const scoreColor=fb.score>=90?'var(--green)':fb.score>=75?'var(--amber)':'var(--red)';
+    document.getElementById('fb-content').innerHTML=`
+      <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:16px">
+        <div style="font-size:36px;font-weight:700;font-family:'JetBrains Mono',monospace;color:${scoreColor}">${fb.score}</div>
+        <div style="font-size:13px;color:var(--text2)">/ 106 分 &nbsp;·&nbsp; ${fb.level}</div>
+      </div>
+      <div style="font-size:13px;color:var(--text);line-height:1.8;margin-bottom:16px;padding:12px 14px;background:var(--bg4);border-radius:8px">${fb.summary}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+        <div>
+          <div style="font-size:11px;color:var(--green);margin-bottom:6px;font-weight:500">✓ 做得好的地方</div>
+          ${(fb.strengths||[]).map(s=>`<div style="font-size:12px;color:var(--text2);padding:3px 0;padding-left:10px;border-left:2px solid var(--green)">${s}</div>`).join('')}
+        </div>
+        <div>
+          <div style="font-size:11px;color:var(--red);margin-bottom:6px;font-weight:500">✗ 需要改进</div>
+          ${(fb.weaknesses||[]).map(s=>`<div style="font-size:12px;color:var(--text2);padding:3px 0;padding-left:10px;border-left:2px solid var(--red)">${s}</div>`).join('')}
+        </div>
+      </div>
+      <div style="margin-bottom:14px">
+        <div style="font-size:11px;color:var(--accent);margin-bottom:6px;font-weight:500">→ 具体建议</div>
+        ${(fb.suggestions||[]).map((s,i)=>`<div style="font-size:12px;color:var(--text);padding:4px 0 4px 10px;border-left:2px solid var(--accent)">${i+1}. ${s}</div>`).join('')}
+      </div>
+      ${fb.improved?`<div style="background:rgba(37,99,235,.05);border:1px solid rgba(37,99,235,.2);border-radius:8px;padding:12px 14px">
+        <div style="font-size:11px;color:var(--accent);margin-bottom:6px;font-weight:500">参考改写示例</div>
+        <div style="font-size:12px;color:var(--text);line-height:1.8;font-style:italic">${fb.improved}</div>
+      </div>`:''}
+    `;
+  }catch(e){
+    document.getElementById('fb-content').innerHTML=`<div style="color:var(--red);font-size:13px">批改失败，请重试。错误：${e.message}</div>`;
+  }
+  btn.textContent='批改作文 ↗';
+  btn.disabled=false;
+}
+</script>
+</body>
+</html>
